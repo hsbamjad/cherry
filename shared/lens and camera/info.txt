@@ -1,0 +1,13 @@
+lens
+https://www.kowa-lenses.com/LM12HC-VIS-SW-1-12mm-12MP-VIS-SWIR-lens/12199?srsltid=AfmBOopa21tEz-kMg3s6r3HMau6behHEzQgN5Cq0c4ldpqf8HBYJUr6W
+
+camera
+https://www.alliedvision.com/en/products/area-scan-cameras/alvium/alvium-u/view/1244
+
+https://www.alliedvision.com/pdf/datasheet/1244?locale=en_US
+
+camera software
+https://www.alliedvision.com/en/support/software-downloads
+
+python wrapper
+https://github.com/alliedvision/VmbPy

@@ -1,0 +1,1504 @@
+Non-destructive detection of pits in cherries using shortwave infrared 
+hyperspectral transmission imaging
+⋆
+Naseeb Singh , Yuzhen Lu
+*
+Department of Biosystems & Agricultural Engineering, Michigan State University, East Lansing, MI, 48824, United States
+ARTICLE INFO
+Keywords:
+Cherry
+Hyperspectral imaging
+Machine learning
+Pit detection
+Transmittance
+ABSTRACT
+The presence of a pit in processed cherries downgrades finished products and poses safety risks to consumers, 
+accentuating the need for the detection and removal of unpitted cherries. This study presents a novel hyper -
+spectral imaging-based approach to non-destructive cherry pit detection. A shortwave infrared (SWIR, 900 – 1700 
+nm) hyperspectral imaging system in transmission mode was assembled to scan cherries of two cultivars in two 
+different orientations before and after pitting. Mean transmittance spectra were extracted from the segmented 
+cherries and utilized for classifying intact and pitted samples. At 1000 – 1050 nm, pitted cherries showed higher 
+transmittance. The backward interval partial least squares method was used to reduce spectral dimensionality 
+and identify effective wavelength intervals, while Competitive Adaptive Reweighted Sampling (CARS) and 
+Successive Projection Algorithm (SPA) were applied for key wavelength selection. The outputs from CARS and 
+SPA were further optimized using a Genetic Algorithm to obtain a compact set of highly discriminative wave -
+lengths. For 1007 – 1057 nm intervals, random forest and support vector machine classifiers achieved 100 % 
+accuracy, precision, recall, and F1-score for intact vs pitted classification, whereas intervals ≥ 1436 nm yielded 
+only 50 – 67 % accuracy. Individual key wavelengths (1007, 1014, 1032, and 1236 nm) also provided 100 % 
+accuracy, while 1564 nm resulted in only 50 – 62 % accuracy. The developed models demonstrated orientation- 
+invariant classification. Both the data and software programs are publicly available at https://github.com/Ag 
+Food-Sensing-and-Intelligence-Lab/cherry-pit-detetction-HSI . This study demonstrates the efficacy of SWIR 
+hyperspectral transmittance imaging for detecting unpitted cherries and supports the development of multi -
+spectral or monochromatic imaging for online applications.
+1. Introduction
+Cherries are highly valued for their nutritional quality and used for 
+both fresh consumption and in processed forms such as jams, jellies, and 
+canned products ( Chezanoglou et al., 2024 ). The United States (U.S.) is 
+the third-largest producer of sweet cherries globally, following Chile and 
+Türkiye ( FAOSTAT, 2023 ). In the U.S., 78 % of the produced cherries are 
+sweet cherries, with a farmgate value of $ 817 million in 2024 ( NASS, 
+2022 ), and the rest are tart cherries valued at $42 million. The pit 
+present inside the cherry, which corresponds to the hard endocarp 
+enclosing the seed ( Ropelewska, 2021 ), needs to be removed before 
+processing ( Farias et al., 2025 ). Approximately 10 % of sweet cherries 
+and nearly 100 % of tart cherries are pitted at processing facilities in the 
+U.S. The current pitting technology, although efficient, cannot 
+effectively remove all the pits because the plungers of pitting machines 
+miss the pits due to natural variations in cherry size and pit location or 
+erratic machine performance. The presence of unintended pits or frag -
+ments in processed products leads to downgrading and poses a major 
+concern for processors and consumers. For instance, according to the 
+USDA grading standards, processed cherries are classified as substand -
+ard if more than one pit is found per 567 g of net content ( USDA-AMS, 
+1976 ). Therefore, accurate pit detection is important to meet industry 
+requirements.
+Over the years, several methods have been investigated for pit 
+detection in cherries. A mechanical system was developed by Ross and 
+Crawford (1979) that used cherry thickness as an indicator of pit pres -
+ence; however, its destructive nature limited industrial adoption. 
+Different optical sensing methods were also explored by researchers. For 
+⋆
+Part of this research will be presented at the 2026 SPIE Photonics West Conference (Paper 13887-10), within the Photonic Technologies in Plant and Agricultural 
+Science III session, to be held in San Francisco, California, on January 21, 2026.
+* Corresponding author.
+E-mail address: luyuzhen@msu.edu (Y. Lu). 
+Contents lists available at ScienceDirect
+Food Bioscience
+journal homepag e: www.el sevier.com/loc ate/fbio
+https://doi.org/10.1016/j.fbio.2025.108201
+Received 17 November 2025; Received in revised form 12 December 2025; Accepted 27 December 2025  
+Food Bioscience 75 (2026) 108201 
+Available online 27 December 2025 
+2212-4292/© 2025 Elsevier Ltd. All rights are reserved, including those for text and data mining, AI training, and similar technologies. 
+instance, Law (1973) applied near-infrared (NIR) light, and Gillespie 
+and Ricks (1987) used laser-based detection for pit detection in cherry 
+fruit. Liang et al. (2017) utilized NIR spectroscopy and achieved 98.0 % 
+accuracy in detecting pits in fresh cherries, whereas Timm et al. (1991)
+discussed the potential of other optical techniques for the detection of 
+pits. Zion et al. (1994) introduced a magnetic resonance projection 
+approach that achieved 63.0 % accuracy but was hindered by tissue 
+distortion from mechanical pitting. Haff et al. (2013) demonstrated the 
+feasibility of line-scan X-ray imaging, reporting an error rate below 4.0 
+%, while Donis-Gonz ´alez et al. (2015) applied computer tomography 
+(CT) to detect pits and pit fragments.
+These methods, however, have mixed performance in pit detection 
+and shortcomings in instrumentation. The NIR-based techniques lack 
+spatial information in sample characterization; laser-based systems offer 
+limited chemical and structural insight due to their narrow wavelength 
+range; both magnetic resonance and CT technologies require bulky and 
+costly equipment, are slow in image acquisitions, and require complex 
+image reconstruction. None of these technologies or methods has 
+translated into commerical application for online cherry inspection.
+Hyperspectral imaging (HSI) is a powerful non-destructive tool that 
+integrates spectroscopy and imaging technologies, simultaneously 
+acquiring spatial and spectral information, which has been widely 
+researched for food quality and safety assessment ( Lu et al., 2020 ; Patel 
+et al., 2024 ). Qin and Lu (2005) first applied HSI in transmission mode in 
+the visible and near-infrared (Vis-NIR) wavelength range of 400 – 1000 
+nm to classify pitted cherries and achieved an error rate of approxi -
+mately 3.0 %. The authors observed that the spectral range of 700 – 900 
+nm revealed prominent differences between intact and pitted cherries. 
+Siedliska, Zubik, et al. (2017) reported 81.4 % accuracy using 
+transmission-mode HSI data in the range of 600 – 1000 nm with artificial 
+neural network for pit detection of fresh and frozen cherries. In a sub -
+sequent study, an improved accuracy of 87 % was achieved using a 
+back-propagation neural network ( Siedliska, Baranowski, et al., 2017 ). 
+The findings of these studies highlight the potential of HSI in trans -
+mission mode for pit detection in cherries, but there is a need for 
+continued research for improved pit detection to enable pit-free pro -
+cessing of cherries.
+Pit detection is inherently challenging because pits inside fruit tis -
+sues may not present external identifying characteristics. Optical 
+sensing or imaging in the visible light region (400 – 700 nm) is ineffective 
+for detecting internal characteristics of fruit tissues because of poor light 
+penetration and detectable signals. In contrast, the NIR region of 
+700 – 900 nm, which is known as the NIR-I window, offers clear benefits 
+because of lower optical absorption, deeper penetration depth, and 
+imaging sensitivity and contrast. Compared to the NIR-I window, im -
+aging in the extended NIR region beyond 900 nm has received 
+increasing attention in deep tissue imaging, because the second NIR 
+window (NIR-II, 1000 – 1700 nm), also known as the short-wave infrared 
+(SWIR) region, has an even deeper penetration depth with lower light 
+attenuation and reduced photon scattering ( Kenry & Liu, 2018 ). Several 
+studies have demonstrated the performance of hyperspectral imaging in 
+the extended NIR region for enhanced detection of internal quality of 
+fruits, e.g., fungal infections in strawberries ( Siedliska et al., 2018 ), 
+bruises in pomegranates ( Okere et al., 2023 ), and pest infestation in 
+blueberries ( Mu & Lu, 2025 ). The effectiveness of hyperspectral imaging 
+in the second NIR-II window for cherry pit detection has not been 
+explored yet.
+Modeling HSI imagery for classification tasks is challenged by the 
+high-dimensional nature of the data acquired at tens or hundreds of 
+wavelengths ( Bajwa et al., 2004 ). Dimension reduction through optimal 
+wavelength selection can improve classification accuracy ( Rogers et al., 
+2023 ). This is also important to develop monochromatic or multispectral 
+imaging-based inspection systems for fast, online inspection of cherries. 
+Wavelength selection involves identifying a minimal set of informative 
+bands that retain the predictive capability of the full spectrum ( Pierna 
+et al., 2009 ). Among the most widely used methods are the Successive 
+Projection Algorithm (SPA) ( Soares et al., 2013 ), Competitive Adaptive 
+Reweighted Sampling (CARS) ( Li et al., 2009 ), and Genetic Algorithms 
+(GA) ( Lucasius et al., 1994 ). Various studies on HSI of horticultural 
+products have demonstrated the effectiveness of these algorithms. For 
+instance, Zhang et al. (2019) investigated several wavelength selection 
+algorithms, including CARS, SPA, Random Frog (RF), and their hybrid 
+variants (CARS-SPA and CARS-RF), for predicting apple soluble solids 
+content, achieving enhanced model predictive performance. Saputro 
+and Handayani (2017) reported high predictive accuracy for banana 
+quality ( R
+2 
+= 0.97) with key wavelengths selected using the CARS al -
+gorithm. Shao et al. (2019) used SPA to classify bruise severity in 
+cherries with 93.3 % accuracy. Xing et al. (2008) showed that 
+GA-selected wavelengths could achieve comparable performance to 
+full-spectrum models in detecting insect infestation in tart cherries. 
+Despite the previous studies on hyperspectral imaging for cherry pit 
+detection ( Qin & Lu, 2005 ; Siedliska et al., 2017a , 2017b ), a systematic 
+investigation of wavelength selection algorithms has not yet been 
+explored to identify the most effective wavelengths and intervals, 
+especially in the extended NIR region.
+With an eventual goal to develop an effective imaging technology for 
+online pit detection of cherries and enable pit-free processing, the 
+objective of this study was to evaluate the effectiveness of hyperspectral 
+transimittance imaging in the SWIR region combined with wavelength 
+selection algorithms for enhanced pit detection. Three specific objec -
+tives were to: 1) acquire hyperspectral images of cherries in transmission 
+mode in the SWIR range of 900 – 1700 nm, (2) identify optimal spectral 
+regions and key wavelengths using wavelength selection methods 
+including CARS, SPA, and GA, and 3) classify intact and pitted cherries 
+using machine learning models based on selected spectral inputs.
+2. Materials and methods
+2.1. Sample preparation and physical measurements
+The present study utilized two common sweet cherry cultivars, i.e., 
+Attika and Regina, for experiments. A total of 225 fresh cherry samples 
+were hand-harvested from a local commerical farm (Sparta, Michigan), 
+comprising 75 cherries from the Attika cultivar and 150 fruit from the 
+Regina cultivar. The cherry samples were temporarily preserved in the 
+refrigerated storage (at 4 
+◦
+C) before the experiment and allowed to 
+equilibrate at room temperature for 30 min prior to imaging. Initially, 
+intact cherries were scanned, after which the same samples were 
+manually pitted using a hand pitter and subsequently re-scanned to 
+obtain spectra for the pitted cherries.
+To characterize the morphological variation among the cherry cul -
+tivars, we measured three orthogonal physical dimensions: D
+1 
+(polar 
+height), D
+2 
+(equatorial width), and D
+3 
+(anteroposterior thickness). This 
+was important because differences in fruit size and shape can alter the 
+optical path length, influencing light transmission and spectral response 
+( Kyriacou et al., 2019 ). These dimensions are illustrated in Fig. 1 (e), 
+where D
+1
+, D
+2
+, and D
+3 
+correspond to the labeled white, green, and yellow 
+axes on representative cherry images. Based on these measurements, the 
+sphericity ( ϕ ) of each fruit was calculated using Eq. (1) : 
+ϕ =
+( D
+1
+× D
+2
+× D
+3
+)
+1 / 3
+D
+1
+(1) 
+This sphericity metric represents how closely the shape of a fruit 
+approximates that of a perfect sphere ( ϕ = 1). Box plots of physical di -
+mensions ( D
+1
+, D
+2
+, and D
+3
+) for Attika and Regina cultivars are presented in 
+Fig. 1 (a) and (b), respectively. The distribution of sphericity values is 
+shown in Fig. 1 (c) and (d).
+This sphericity metric represents how closely the shape of a fruit 
+approximates that of a perfect sphere ( ϕ = 1). Box plots of physical di -
+mensions ( D
+1
+, D
+2
+, and D
+3
+) for Attika and Regina cultivars are presented in 
+Fig. 1 (a) and (b), respectively. The distribution of sphericity values is 
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+2 
+shown in Fig. 1 (c) and (d). A minor cultivar-specific variation was 
+observed in shape uniformity. While Attika cherries showed marginally 
+lower dimensional values and sphericity than Regina , both cultivars 
+were relatively uniform. This suggests that cultivar-specific variations in 
+geometry may not substantially affect transmission measurements and 
+that a single pit detection model could be applicable across these two 
+varieties. A hand pitter was used to manually pit the cherries while 
+ensuring minimal mechanical disruption.
+2.2. Hyperspectral transmission image acquisition
+A SWIR HSI system in transmission mode was assembled to scan 
+sweet cherry samples, as illustrated in Fig. 2 . The system comprised a 
+line-scanning hyperspectral camera ( FX17e, Spectral Imaging Ltd, Oulu, 
+Finland ), operating in the wavelength range of 900 – 1700 nm across 224 
+wavelengths at a spectral resolution of around 3 nm and a spatial res -
+olution of 640 pixels per scanned line. This camera was equipped with 
+an imaging spectrograph and a focusing lens ( f #2.2/21 mm, Schneider 
+Kreuznach, Bad Kreuznach, Germany). The frame rate was set to ~73 
+frames per second (fps), with a fixed integration time of 5 ms, and no 
+spatial or spectral binning was applied during image acquisition. A DC- 
+regulated broadband quartz tungsten halogen lamp (Newport Corpora -
+tion, Irvine, CA, USA), alongside a radiometric power supply controller 
+set at 200 W, was used as the light source, which channeled the light 
+output via a fiber optic cable with a ferrule diameter of 8 mm (mod -
+el#39 – 367, Edmund Optics Inc., Barrington, NJ, USA) with a collimator 
+for sample illumination. To perform transmission measurements, the 
+collimated light was directed upwards through a cherry sample, and the 
+transmitted light was captured by the hyperspectral camera positioned 
+directly above [ Fig. 2 (a) ]. Each cherry for hyperspectral imaging was 
+manually placed on a black sample holder with an 18 mm hole, mounted 
+on a vertically adjustable stand aligned with the collimated light. As the 
+sample dimensions were greater than the hole size, each cherry sat 
+firmly in place, and no direct light reached the camera. The stand was 
+positioned on the motorized conveyor belt, which was translated at a 
+speed of approximately 50 mm/s during hyperspectral scanning. The 
+imaging system was operated in an enclosed cabinet to avoid the 
+interference of ambient light.
+To account for the effect of the cherry orientation on pit detection, 
+each cherry sample (both intact and pitted) was imaged in two distinct 
+orientations. The cherry fruit was placed with the stem – calyx axis 
+aligned horizontally (termed as 0
+◦
+in this study) and captured. The fruit 
+was then rotated by 90
+◦
+about its stem – calyx axis while maintaining the 
+horizontal alignment (termed as 90
+◦
+in the present study), as shown in 
+Fig. 2 (b) . The stem – calyx vertical orientation was not considered in this 
+study because, in pitted cherries, the pit cavity aligns directly with the 
+collimated light, allowing light to pass through the disrupted tissue and 
+cavity. This direct transmission does not accurately represent the optical 
+behavior associated with pit absence. To normalize spectral responses 
+and correct for dark current, hyperspectral transmission images were 
+acquired from a white Teflon disk (60 mm × 80 mm × 26 mm) as well as 
+from the dark background when the camera lens was covered by a cap 
+and the light source was turned off. These images were used to calculate 
+the relative transmittance images for cherry samples as follows ( Qin & 
+Lu, 2005 ): 
+T
+c
+=
+T
+sample
+  D
+T
+white
+  D
+(2) 
+where T
+c 
+is the calibrated transmittance, T
+sample 
+is the raw transmission 
+intensity image of the cherry sample, T
+white 
+is the white reference image, 
+and D is the dark reference image.
+2.3. Cherry segmentation and spectral data extraction
+In the present study, an automated spectral data extraction pipeline 
+was developed using the Segment Anything Model (SAM) ( Kirillov et al., 
+2023 ) to accurately segment the region of interest (RoI), i.e., the cherry 
+from the background ( Fig. 3 ). To ensure segmentation accuracy, a band 
+image exhibiting high cherry-to-background contrast was first identified 
+at the wavelength of 1014 nm through visual inspection, which was 
+selected for further segmentation. This band image was provided as 
+Fig. 1. Measured physical dimensions and sphericity of intact cherries. (a) Box plot showing the mean and variation in size distribution for cultivar Attika . (b) Box 
+plot showing the mean and variation in size distribution for cultivar Regina . (c) Box plot of calculated sphericity for cultivar Regina . (d) Box plot of calculated 
+sphericity for cultivar Attika . (e) Representative image of cherries illustrating the measured physical dimensions: D
+1
+, D
+2
+, and D
+3
+.
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+3 
+input to SAM for region segmentation.
+SAM used a transformer-based architecture capable of segmenting 
+objects within an image without requiring manual input. In this study, 
+the SamAutomaticMaskGenerator module was utilized for fully automatic 
+segmentation. Inside SAM, the input image was encoded into high- 
+dimensional visual embeddings that capture both spatial and contex -
+tual information. A uniform grid (32 × 32) of seed points was distributed 
+across the image, with each point used as a potential object center by the 
+model. For each point, SAM predicted one or more candidate masks 
+representing possible object boundaries. Each predicted mask was 
+assigned two internal quality metrics: (i) the predicted Intersection- 
+over-Union (IoU) score, which reflects the model's confidence in the 
+mask's accuracy and completeness, and (ii) the stability score, which 
+quantifies the consistency of the mask boundary under small perturba -
+tions of segmentation thresholds. Masks exhibiting low confidence or 
+poor stability were discarded by the model during inference.
+The resulting segmentation masks obtained from SAM were further 
+refined through a post-processing pipeline in the present study. Output 
+masks were filtered by area, which effectively eliminated small noises 
+and excluded large, non-relevant regions. Among the remaining masks, 
+the largest valid mask was selected as the final RoI corresponding to the 
+cherry area. This mask was binarized to obtain a clean region repre -
+sentation and subjected to morphological erosion using a 5 × 5 elliptical 
+kernel to smooth edges and remove border irregularities. The final 
+refined binary mask was then propagated across all spectral bands of the 
+hyperspectral cube to ensure consistent segmentation across wave -
+lengths. The masked hyperspectral cube was finally used to extract mean 
+spectral intensity values. The automated cherry segmentation pipeline 
+successfully extracted spectra from 198 cherry samples. For the 
+remaining samples, accurate segmentation of the cherry region from the 
+intact fruit could not be achieved due to imperfect mask generation, and 
+hence those samples were excluded from subsequent modeling below.
+2.4. Model development
+Machine learning-based classifiers were developed to distinguish 
+between intact and pitted cherries using the extracted spectra derived 
+from hyperspectral transmittance images of samples. Out of a total of 
+198 cherry samples, spectral data corresponding to 80 % (159 samples) 
+of the samples were used for model training, while the remaining 20 % 
+(39 samples) were reserved for testing. During training, spectra from 
+both fruit orientations were utilized, whereas testing was performed 
+using spectra from a single orientation (randomly selected). Both fruit 
+orientations were included during training to ensure that the developed 
+models learned orientation-invariant spectral features. This approach 
+minimizes bias arising from intensity differences and geometric varia -
+tions between orientations, thereby enhancing the generalization 
+capability of models for real-world applications where fruit orientation 
+cannot be controlled. In this study, machine learning models built using 
+both full-spectrum data and selected wavelengths/spectra regions were 
+considered for sample classification. Additionally, orientation-specific 
+analysis (Section 2.5 ) was also performed to evaluate how different 
+fruit orientations influence model performance. This analysis involved 
+developing separate models for each orientation to compare their clas -
+sification accuracy with the orientation-independent models.
+2.4.1. Machine learning classifiers
+Two potent classifiers, i.e., random forest (RF) and support vector 
+machine (SVM), were used in this study for model development. The RF 
+models were built using the Python-based scikit-learn library (version 
+1.6.1),
+1
+with hyperparameters optimized using grid search with 5-fold 
+cross-validation (see Table A1 ). The optimized RF model was then 
+trained using each input type (key wavelengths and spectral regions 
+selected using methods described in Section 2.4.3 ) to evaluate classifi -
+cation performance.
+Likewise, SVM models were also built using the scikit-learn library to 
+classify pitted and intact cherries based on different input types, and the 
+model hyperparameters were optimized using a grid search approach 
+(see Table A1 ). The optimized SVM model was subsequently trained 
+with each input dataset (comprising key wavelengths and spectral re -
+gions identified through the procedures outlined in Section 2.4.3 ) to 
+assess its classification performance. The optimized hyperparameters 
+obtained for both SVM and RF classifiers across different input types 
+(key wavelengths and spectral regions) are summarized in Table A1 .
+2.4.2. Full-spectrum modeling
+In the present study, the full-spectrum hyperspectral data were 
+modeled using a partial least squares-discriminant analysis (PLS-DA) 
+approach to generate class-informative latent features for classifier 
+development. The spectral data were first standardized to ensure uni -
+form scaling, and PLS-DA was then applied to project the spectral data 
+into a reduced latent space that enhances separation between intact and 
+pitted cherries. The first three latent variables (LVs) accounted for 79.95 
+%, 6.66 %, and 6.66 % of the total variance, respectively, showing that 
+most class-relevant spectral variation was concentrated in LV1. A PLS- 
+Fig. 2. (a) Schematic of the hyperspectral transmission imaging system used in the present study for cherry pit detection. (b) Representative cherry fruit orientations 
+used during hyperspectral image acquisition.
+1
+https://github.com/scikit-learn/scikit-learn .
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+4 
+DA score plot was plotted in the space defined by the first three LVs, as 
+shown in Fig. 4 , to visualize the separation between intact and pitted 
+cherries in the latent variable space. This plot shows clear clustering of 
+intact and pitted cherries, indicating strong class separation in the LV 
+space. Hence, these three LVs were subsequently used as inputs for 
+classifier training.
+2.4.3. Selection of wavelength intervals and key wavelengths
+Two complementary strategies, as shown in Fig. 5 , were adopted for 
+wavelength selection: (i) selection of optimal spectral regions, and (ii) 
+extraction of key wavelengths. The first task ensured that only the most 
+informative spectral intervals contributing to discrimination were 
+retained, thereby preserving essential spectral structure. The second task 
+further refined this by isolating individual, non-redundant wavelengths 
+that maximized classification accuracy with minimal data complexity. 
+This targeted selection framework reduces data capturing and compu -
+tational requirements without compromising model precision and serves 
+as a foundation for the future implementation of monochromatic or 
+multispectral imaging systems that allow for rapid and online inspection 
+of cherries in processing lines.
+Fig. 3. Schematic representation of the automated spectral extraction workflow using the Segment Anything Model (SAM). (a) Visualization of different spectral 
+bands from the hyperspectral cube. (b) Selection of a band (1014 nm) with a strong contrast between the cherry and the background. (c) Mask generation process 
+using SAM. (d) Initial segmentation output showing all masks detected by SAM. (e) Refined segmentation after removing objects smaller than 100 pixels and larger 
+than 8000 pixels to eliminate background noise and over-segmented regions. (f) Isolation of the largest blob. (g) Morphological erosion to ensure accurate delineation 
+of the cherry region. (h) Propagation of the binary mask to all bands of the hyperspectral cube. (i) Extraction of mean spectral information of the region of interest 
+from the hypercube. (j) Flowchart illustrating the algorithmic pipeline implemented for automated mask generation using SAM.
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+5 
+2.4.3.1. Wavelength interval selection. To identify the most informative 
+wavelength intervals that are effective for the classification of pitted and 
+intact classes, the Backward Interval Partial Least Squares (biPLS) al -
+gorithm ( Pierna et al., 2009 ) was implemented in this study. This al -
+gorithm begins with the full set of spectral intervals and progressively 
+removes only the least informative ones, making it less likely to discard 
+relevant spectral regions and therefore maintaining meaningful infor -
+mation throughout the selection process. As a starting point, the full 
+spectrum (900 – 1700 nm) was first divided into a predefined number of 
+equal-width intervals (spectral windows). In this study, three different 
+spectral window sizes were considered (3, 5, and 10 wavelengths per 
+interval) to evaluate the robustness of interval selection under varying 
+granularity of spectral regions. The spectral window sizes selected in this 
+study to represent progressively broader spectral intervals allowed 
+evaluation of the model's sensitivity to interval width during the biPLS 
+selection process. Given that the hyperspectral imaging system in this 
+work operated with a spectral resolution of approximately 3 nm, these 
+window sizes correspond to waveband widths of roughly 9 nm, 15 nm, 
+and 30 nm, respectively. These ranges were chosen to align with the 
+bandwidths of practical optical filters (typically 10 – 50 nm full width at 
+half maximum, FWHM) while maintaining sufficient spectral detail for 
+discriminating intact and pitted cherries.
+For each configuration, the algorithm iteratively removed one in -
+terval at a time and built a PLS regression model using the remaining 
+intervals. Model performance was assessed using 5-fold cross-validation, 
+and the root mean square error (RMSE) of prediction was recorded for 
+each iteration. The interval whose removal resulted in the lowest RMSE 
+was deemed the least informative and was permanently discarded. This 
+backward elimination continued until a minimal subset ( ≥ 1) of high- 
+contributing intervals remained. The intervals retained at the end of 
+the procedure corresponded to regions that consistently contributed to 
+Fig. 4. Three-dimensional (3D) PLS-DA (partial least squares-discriminant 
+analysis) score plot showing the distribution of intact and pitted cherry sam -
+ples in the latent variable (LV) space defined by LV1, LV2, and LV3. Distinct 
+clustering patterns indicate that the PLS-DA model effectively captured the 
+spectral differences associated with pit removal and enhanced class 
+discrimination.
+Fig. 5. Flowchart showing the process applied for wavelength and spectral region selection. (a) Multi-stage key wavelength selection process for identifying and 
+refining the most informative wavelengths. (b) Backward interval partial least squares (PLS) algorithm for spectral region selection. CARS, SPA, and RMSE denote 
+Competitive Adaptive Reweighted Sampling, Successive Projections Algorithm, and Root Mean Square Error, respectively.
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+6 
+better prediction accuracy, thus indicating their relevance to the clas -
+sification accuracy. These selected spectral regions were used as inputs 
+for classification modeling (Section 2.4.1 ). The biPLS algorithm was 
+implemented in Python using scikit-learn for model development and 
+cross-validation. The PLS regression module from scikit-learn was used 
+as the evaluation model within biPLS to quantify how informative each 
+spectral interval is for predicting the intact or pitted cherry sample, and 
+allowing the algorithm to retain the most relevant regions.
+2.4.3.2. Wavelength selection. Key wavelength identification was per -
+formed using three common variable selection algorithms, i.e., 
+Competitive Adaptive Reweighted Sampling (CARS), Successive Pro -
+jection Algorithm (SPA), and Genetic Algorithm (GA) ( Rogers et al., 
+2023 ). In all three wavelength selection methods (CARS, SPA, and GA), 
+the PLS regression method was used as the evaluation model to assess 
+how well each selected subset of wavelengths could discriminate be -
+tween intact and pitted cherries. Fig. 5 illustrates the multi-stage process 
+used in the present study for identifying optimal wavelengths.
+The CARS algorithm mimics the principle of Darwinian evolution by 
+generating multiple subsets of wavelengths based on their regression 
+coefficients obtained from PLS Regression models. At each iteration, an 
+exponentially decaying function was applied to eliminate less informa -
+tive variables, gradually converging toward a subset of wavelengths that 
+minimized prediction error. In addition to the CARS algorithm, SPA was 
+used as a forward-length selection strategy that emphasizes reducing 
+multicollinearity among features. It iteratively projects candidate 
+wavelengths orthogonally to the space spanned by previously selected 
+ones, ensuring that the final subset comprises non-redundant yet infor -
+mative bands suitable for classification tasks. The selected wavelengths 
+by SPA and CARS algorithms were merged to create a comprehensive 
+pool of candidate wavelengths. Thereon, to further refine this combined 
+set, GA was used. GA operates on a population of binary-encoded 
+wavelength subsets, evolving them through selection, crossover, and 
+mutation processes ( Lucasius et al., 1994 ). The fitness of each subset was 
+evaluated, and the algorithm iteratively converged to an optimally 
+condensed set of wavelengths. These condensed wavelengths were then 
+individually fed into machine learning-based models to assess their 
+classification performance. Among these, the wavelengths that yielded 
+the highest accuracy were considered the optimal key wavelengths for 
+classifying pitted and intact cherries. In CARS and SPA, the minimum 
+number of selected wavelengths was set to 25 to preserve sufficient 
+spectral information before the GA-based refinement stage. Since the GA 
+was subsequently used to further refine the feature set, a larger initial 
+pool of wavelengths ensured meaningful search space diversity. For GA, 
+the minimum number of output wavelengths was constrained to 3 to 
+maintain a compact yet discriminative subset. These algorithms were 
+implemented in a Python (v3.9) environment using the scikit-learn li -
+brary along with supporting scientific computing packages.
+2.5. Orientation-specific analysis
+In transmission-based hyperspectral imaging, the physical orienta -
+tion of samples can influence light transmittance characteristics and 
+may affect spectral signatures, thus affecting the performance of the 
+classifier ( Law, 1973 ). To investigate this, an orientation-specific anal -
+ysis was performed in this study by separately evaluating cherry samples 
+captured at 0
+◦
+and 90
+◦
+orientations (Section 2.2 ) . To perform this 
+analysis, the spectral data corresponding to 0
+◦
+and 90
+◦
+orientations were 
+isolated and used to train the classification models independently. The 
+dataset for each orientation was also divided into training (80 %) and 
+testing (20 %) subsets. The random state was kept constant across all 
+training iterations to ensure a fair comparison of classification outcomes 
+between orientations. This approach enabled the assessment of whether 
+orientation introduces significant variation in classification accuracy 
+and whether certain orientations offer more reliable spectral cues for 
+classifying intact and pitted cherries.
+2.6. Performance metrics
+To assess the performance of the developed models in classifying 
+pitted and intact cherries, standard performance metrics for classifica -
+tion models were used, including accuracy, precision, recall, specificity, 
+and F1-score. These metrics are calculated as follows: 
+Accuracy =
+TP + TN
+TP + TN + FP + FN
+(3) 
+Precision =
+TP
+TP + FP
+(4) 
+Recall =
+TP
+TP + FN
+(5) 
+Specificity =
+TN
+TN + FP
+(6) 
+F
+1
+=
+Precision × Recall
+Precision + Recall
+(7) 
+Where TP, TN, FP, and FN denote true positives (pitted cherries correctly 
+identified), true negatives (intact cherries correctly identified), false 
+positives (intact cherries misclassified as pitted), and false negatives 
+(pitted cherries misclassified as intact), respectively. The accuracy 
+metric (Eq. (3) ) represents the overall proportion of correctly classified 
+samples. Precision metric (Eq. (4) ) presents the model's ability to 
+correctly identify the pitted cherries among all cherries classified as 
+pitted cherries. The recall metric (Eq. (5) ) measures the proportion of 
+actual pitted cherries that were correctly identified by the model out of 
+all pitted cherries in the sample. The specificity (Eq. (6) ) quantifies the 
+ability of the models to correctly identify intact cherries. The F1-score 
+(Eq. (7) ) provides a single metric that balances the trade-off between 
+precision and recall. Additionally, the area under the receiver operating 
+characteristic curve (AUC) was used as a threshold-independent per -
+formance metric in the present study. AUC values close to 1.0 indicate 
+excellent separation between intact and pitted cherries.
+To complement the model-based performance metrics, Pearson cor -
+relation coefficients ( r ) were calculated between the binary class label 
+(0 = intact cherry, 1 = pitted cherry) and the mean transmittance at 
+selected key wavelengths (1007, 1014, 1032, 1236, and 1564 nm). This 
+analysis was performed in this study to provide a model-independent 
+measure of how strongly spectral intensity at each wavelength is line -
+arly associated with pit presence. Correlations and corresponding p- 
+values were computed, and statistical significance was evaluated at p <
+0.05.
+3. Results and discussion
+3.1. Spectral characteristics of intact and pitted cherries
+Fig. 6 illustrates the average corrected transmittance spectra along 
+with spectral variability (shaded regions) for cherry samples captured at 
+two orientations. It can be observed that in the region of 1000 – 1100 nm, 
+the gap between the intact and pitted cherries is wide, while it becomes 
+narrower in the region of 1100 – 1300 nm, and thereon ( > 1300 nm), no 
+clear separation is observed. The general spectral characteristic can be 
+explained by the structure and chemical composition of the cherry fruit. 
+A cherry consists of a fleshy portion, rich in water (80 – 83 %) ( Serradilla 
+et al., 2016 ) and sugars (12 – 17 %) ( Gracia et al., 2025 ), and a pit 
+composed mainly of cellulose and lignin ( Vignati et al., 2022 ). In intact 
+cherries, the dense pit significantly increases scattering, leading to 
+reduced transmittance intensity. By contrast, in pitted cherries, the 
+absence of the pit allows more light to pass through, and bruised tissues 
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+7 
+also alter light transmission ( Zhang et al., 2017 ). Due to this, the 
+transmittance intensity is higher for pitted cherries.
+However, despite the absence of the pit, a decrease in the trans -
+mittance intensity around 950 nm can be observed in the pitted cherry 
+( Fig. 6 ), due to strong water absorption ( Fang et al., 2020 ). Fruit tissues 
+contain different cellular environments (intracellular, intercellular, and 
+cell wall) with high amounts of water (78 – 95 %) ( Khan et al., 2016 ). 
+Mechanical stress, such as pitting, causes cell rupture and thus releases 
+the intracellular water of ruptured cells ( Khan et al., 2018 ). The released 
+water due to pitting increased the total light absorption, resulting in 
+reduced transmitted light around this wavelength in pitted cherries.
+In the region of 1000 – 1100 nm, the main factor affecting light 
+transmission is the presence or absence of the pit. In this region, intact 
+cherries transmit less light because the pit blocks and scatters light, 
+while pitted cherries transmit more, creating a clear spectral gap. In the 
+1100 – 1300 nm region, water absorption is strong. Since both intact and 
+pitted cherries contain high water content in their flesh ( Khan et al., 
+2016 ). This absorption dominates the spectra. The influence of the pit 
+becomes less visible against the strong water background, leading to 
+smaller differences between the two classes. Above 1400 nm, water 
+absorbs light very strongly ( Fang et al., 2020 ; Zhang et al., 2020 ). The 
+absorption coefficient for water exhibits a substantial difference be -
+tween two NIR wavelengths, with the value at 1440 nm exceeding that 
+of the 970 nm peak by a factor of 60 ( Hale & Querry, 1973 ; Wilson et al., 
+2015 ). Thus, transmission is substantially reduced in both intact and 
+pitted cherries, leaving very little signal to distinguish them.
+As can be seen in Fig. 6 , intact and pitted cherries exhibit similar 
+spectral shapes, with the primary peaks and troughs occurring at com -
+mon wavelength positions. This indicates that the fundamental chemical 
+composition remains consistent between the two classes. However, the 
+key differences lie in the transmittance intensity of these features and 
+not their location. For instance, the spectra show a common trough 
+around 950 nm, although the transmittance intensity of pitted samples is 
+approximately 11 times higher than that of intact samples. Similarly, a 
+shared peak is observed near 1050 nm, but the peak intensity in pitted 
+cherries is increased by nearly 10 times compared to intact cherries. This 
+indicates that while the position of major spectral features remains the 
+same, the magnitude of transmittance differences provides the contrast 
+necessary for discriminating between intact and pitted cherries.
+Spectral differences between the two orientations can also be 
+observed ( Fig. 6 ), which is primarily due to different fruit dimensions 
+when the cherries are positioned at 0
+◦
+versus 90
+◦
+. For the Attika cultivar, 
+the mean length at orientation D
+2 
+(22.19 mm) is greater than at D
+3 
+(21.54 mm), and for the Regina cultivar, the mean length at D
+2 
+(23.23 
+mm) is likewise greater than at D
+3 
+(21.38 mm) [see Fig. 1 (e) for D
+2 
+and 
+D
+3
+)]. When the fruit is oriented at 90
+◦
+, the light must travel through a 
+longer optical path, resulting in higher absorption and consequently 
+lower transmittance ( Greensill & Walsh, 2000 ; Kyriacou et al., 2019 ). 
+Thus, due to the optical path-length effect, an intensity offset was 
+observed between the two cherry orientations.
+3.2. Full-spectrum modeling results
+Both RF and SVM classifiers were first trained using the full-spectrum 
+data after dimensionality reduction by the PLS-DA method (Section 
+2.4.2 ), providing a model performance baseline. The first three LVs 
+(LV1 – LV3), which together captured the majority of the class-relevant 
+spectral variation, were used as input features for model training. As 
+shown in Table 1 , both RF and SVM achieved perfect performance, with 
+100 % accuracy, precision, recall, and F1-score across both 0
+◦
+and 90
+◦
+sample orientations. The confusion matrix outcomes (TN = 39, FP = 0, 
+FN = 0, TP = 39) confirm that no misclassification in any of the eval -
+uated cases. These findings indicate that the first three LVs effectively 
+preserved the discriminative spectral information for differentiating 
+intact and pitted cherries, as revealed from sample clustering in the LV 
+space shown in Fig. 4 . Previous NIR (up to 1000 nm) transmission 
+studies reported pit detection accuracy of ~87 – 96 % ( Qin & Lu, 2005 ; 
+Siedliska, Zubik, et al., 2017 , 2018 ). In our study, using the SWIR bands 
+(900 – 1700 nm), we achieved 100 % accurate classification. These 
+findings confirm that moving from VIS – NIR to SWIR hyperspectral im -
+aging substantially enhances the separability between pitted and intact 
+cherries.
+3.3. Selected wavelength intervals
+The biPLS regression was conducted to identify the most informative 
+parts of the transmittance spectrum for sample classification. Fig. 7
+displays the resultant RMSE profiles across successive iterations for the 
+biPLS model using a window size of 5. The optimal set of intervals was 
+selected based on the lowest RMSE achieved during iterations. Fig. 8
+further illustrates the selected intervals mapped over the transmittance 
+spectra of intact and pitted cherries, demonstrating that most of the 
+informative intervals reside within the 1000 – 1100 nm and 1400 – 1550 
+nm regions.
+Table 2 summarizes the selected wavelength intervals for each 
+window size. For the smallest window size (3), five distinct intervals 
+were obtained, including three in the 1029 – 1057 nm range and two in 
+the higher region around 1500 – 1550 nm. As the window size increased 
+to 5, the number of intervals condensed to three, with an observable 
+overlap with the intervals selected in the smaller window (3). The 
+Fig. 6. Mean transmittance spectral profiles of cultivars showing intact and pitted cherries at 0
+◦
+and 90
+◦
+orientation, with shaded ranges indicating spectral 
+variability.
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+8 
+largest window size (10) yielded broader continuous intervals, partic -
+ularly extending into the 1007 – 1075 nm and 1436 – 1468 nm ranges. 
+Complete overlap statistics are presented in Table 3 . A total of 12 
+wavelengths were shared between the 3 and 5 window sizes, while 9 and 
+10 common wavebands were identified between sizes 3 and 10, and 5 
+and 10, respectively. These overlaps support the stability of certain 
+spectral regions regardless of interval granularity, suggesting that these 
+wavelengths capture relevant differences in light transmittance caused 
+by the presence/absence of a pit in cherry.
+3.4. Selected specific wavelengths
+CARS, SPA, and GA were implemented through a multi-stage selec -
+tion approach to extract the most effective wavelengths. CARS initially 
+identified a broad set of 28 wavelengths spanning from 1007 nm to 
+1271 nm. Fig. 9 visualizes the CARS and SPA-derived subset over the 
+mean transmittance spectra. The selection frequency histogram ( Fig. 10 ) 
+confirms the robustness of these wavelengths. The height of each bar on 
+the histogram reflects the importance of wavelength, with more 
+frequently chosen wavelengths being more relevant to the classification 
+task.
+SPA identified a subset of 34 informative wavelengths within the 
+1032 – 1607 nm region ( Table 4 ). In addition, SPA also captured longer- 
+wavelength regions beyond 1400 nm, which are linked with water ab -
+sorptions ( Zhang et al., 2020 ). The SPA-derived subset was visualized 
+over the mean transmittance spectra in Fig. 9 . To harness the strength of 
+both algorithms, a union of wavelengths selected by CARS and SPA was 
+created, comprising 53 unique wavelengths. To refine this union set, GA 
+( Lucasius et al., 1994 ) was applied to generate an optimal, condensed 
+subset based on classification performance. A frequency distribution, as 
+shown in Fig. 11 , shows how often each wavelength was selected by the 
+GA across multiple runs, with higher bars indicating more informative 
+wavelengths. The final GA-refined subset distilled the combined output 
+into five wavelengths selected across multiple generations, i.e., 1007, 
+Table 1 
+Cherry sample classification performance of random forest (RF) and support vector machine (SVM) models using full-spectrum data.
+Orientation Model Accuracy Precision Recall F1 Score TN FP FN TP
+0
+◦
+RF 1.0 1.0 1.0 1.0 39 0 0 39
+SVM 1.0 1.0 1.0 1.0 39 0 0 39
+90
+◦
+RF 1.0 1.0 1.0 1.0 39 0 0 39
+SVM 1.0 1.0 1.0 1.0 39 0 0 39
+Fig. 7. Spectral region selection using backward interval partial least squares 
+(biPLS). The plot shows the variation in root mean square error (RMSE) across 
+successive biPLS iterations for a window size of 5, with the minimum RMSE 
+indicating the optimal spectral intervals retained for modelling.
+Fig. 8. Plot highlighting the spectral regions selected by the backward interval partial least squares (biPLS) method is visualized over mean transmittance spectra of 
+intact and pitted cherries. Subplots (a), (b), and (c) correspond to biPLS results obtained using window sizes of 3, 5, and 10 wavelengths, respectively.
+Table 2 
+Wavelength intervals (WIs) selected using the backward interval partial least 
+squares (biPLS) method with the window size (WS) of 3, 5, and 10.
+WS WI 1 (nm) WI 2 (nm) WI 3 (nm) WI 4 
+(nm)
+WI 5 
+(nm)
+3 1029, 1032, 
+1036
+1039, 1043, 
+1046
+1050, 1054, 
+1057
+1500, 
+1504, 
+1507
+1543, 
+1546, 
+1550
+5 1025, 1029, 
+1032, 1036, 
+1039
+1043, 1046, 
+1050, 1054, 
+1057
+1543, 1546, 
+1550, 1554, 
+1557
+– –
+10 1007, 1011, 
+1014, 1018, 
+1021, 1025, 
+1029, 1032, 
+1036, 1039
+1043, 1046, 
+1050, 1054, 
+1057, 1061, 
+1064, 1068, 
+1071, 1075
+1436, 1439, 
+1443, 1446, 
+1450, 1454, 
+1457, 1461, 
+1464, 1468
+– –
+Table 3 
+Common wavelengths identified across the selected intervals using the back -
+ward interval partial least squares (biPLS) with window sizes of 3, 5, and 10.
+Window size 
+intersection
+# Common 
+wavelengths
+Common wavelengths (nm)
+Size 3 ∩ Size 5 12 1029, 1032, 1036, 1039, 1043, 1046, 
+1050, 1054, 1057, 1543, 1546, 1550
+Size 3 ∩ Size 10 9 1029, 1032, 1036, 1039, 1043, 1046, 
+1050, 1054, 1057
+Size 5 ∩ Size 10 10 1025, 1029, 1032, 1036, 1039, 1043, 
+1046, 1050, 1054, 1057
+Size 3 ∩ Size 5 ∩
+Size 10
+9 1029, 1032, 1036, 1039, 1043, 1046, 
+1050, 1054, 1057
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+9 
+1014, 1032, 1236, and 1564 nm.
+3.5. Overlap between wavelength intervals and key wavelengths
+A considerable overlap was observed between the wavelengths 
+selected through wavelength interval analysis using the biPLS method 
+and those specific wavelengths identified by CARS, SPA, and GA algo -
+rithms. This overlap supports the reliability of certain wavebands for pit 
+classification in cherries. For instance, the region spanning 1011 – 1057 
+nm, consistently identified across all window sizes (WS3, WS5, WS10), 
+also contained a high density of key wavelengths from both CARS and 
+SPA, including 1011, 1014, 1032, 1036, 1039, 1043, 1050, and 1057 
+nm.
+Similarly, longer wavelengths selected via SPA, such as 1382, 1396, 
+1432, and 1504 nm, overlapped with biPLS-identified intervals in the 
+WS10 setting. The GA-refined subset (1007, 1014, 1032, 1236, and 
+1564 nm) further validated the importance of the 1000 – 1050 nm region 
+and specific narrow bands in the range of 1200 – 1600 nm. This selective 
+overlap implies that while biPLS focuses on broader, structurally 
+meaningful regions, CARS, SPA, and GA concentrate on individual 
+wavelengths in those regions that may maximize classification accuracy. 
+The overlap between interval-based and key wavelength-based selection 
+approaches strengthens the argument for considering these wavelengths 
+in simplified instrumentation for real-time classification.
+3.6. Sample classification using selected intervals and wavelengths
+3.6.1. Performance based on wavelength intervals
+As observed in Table 5 , the wavelength intervals (WIs) selected via 
+biPLS with smaller window sizes (WS3 and WS5) demonstrated superior 
+classification performance against a bigger window size (WS10). For 
+Fig. 9. Wavelength selection results obtained using competitive adaptive reweighted sampling (CARS) and successive projection algorithm (SPA). The highlighted 
+points visualize over mean transmittance spectra, indicating the wavelengths identified as most informative for differentiating intact and pitted cherries.
+Fig. 10. Plot showing wavelength selection frequency by competitive adaptive reweighted sampling (CARS). The histogram shows the number of times each 
+wavelength was selected across 10 independent runs, with higher frequencies indicating more informative and stable wavelengths for classification.
+Table 4 
+Key wavelengths selected by CARS, SPA, and GA algorithms for distinguishing 
+intact and pitted cherries. CARS, SPA, and GA denote competitive adaptive 
+reweighted sampling, successive projection algorithm, and genetic algorithm, 
+respectively.
+Algorithm Selected wavelengths (nm)
+CARS 1007, 1011, 1014, 1018, 1025, 1032, 1036, 1039, 1043, 1046, 1050, 
+1057, 1061, 1064, 1071, 1186, 1207, 1211, 1218, 1229, 1232, 1236, 
+1243, 1246, 1250, 1254, 1268, 1271
+SPA 1032, 1036, 1039, 1043, 1057, 1218, 1232, 1236, 1250, 1375, 1382, 
+1389, 1396, 1414, 1418, 1425, 1432, 1446, 1461, 1475, 1482, 1486, 
+1493, 1496, 1504, 1514, 1521, 1529, 1539, 1557, 1571, 1589, 1596, 
+1607
+CARS ∪
+SPA
+1007, 1011, 1014, 1018, 1025, 1032, 1036, 1039, 1043, 1046, 1050, 
+1057, 1061, 1064, 1071, 1186, 1207, 1211, 1218, 1229, 1232, 1236, 
+1243, 1246, 1250, 1254, 1268, 1271, 1375, 1382, 1389, 1396, 1414, 
+1418, 1425, 1432, 1446, 1461, 1475, 1482, 1486, 1493, 1496, 1504, 
+1514, 1521, 1529, 1539, 1557, 1571, 1589, 1596, 1607
+GA 1007, 1014, 1032, 1236, 1564
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+10 
+instance, regions within the range 1025 – 1057 nm, covering WI1-3 in 
+WS3 and WI1 and WI2 in WS5, consistently yielded 100 % classification 
+accuracy for both RF and SVM classifiers, except that WI2 in the WS5 
+setting resulted in a classification accuracy of 99 %. In contrast, spectral 
+regions beyond 1436 nm, such as WI4 and WI5 in WS3 and WI1 in WS10, 
+showed a significant decline in classification performance, with RF ac -
+curacy dropping to as low as 67 %, and SVM reaching a minimum of 50 
+%.
+The confusion matrices in Table 6 confirm these trends, suggesting 
+that poorly performing regions had a higher rate of false positives and 
+false negatives. For instance, WI5 of WS3 yielded 11 false positives and 9 
+false negatives with RF, while WI3 of WS10 also showed a significant 
+misclassification count (21 FP, 5 FN). Above 1400 nm, since water ab -
+sorbs light very strongly ( Wilson et al., 2015 ; Zhang et al., 2020 ), the 
+transmission was greatly reduced in both intact and pitted cherries, with 
+the spectra of the sample classes appearing almost identical ( Fig. 6 ), 
+leading to poor classification performance at these wavelengths. In 
+contrast, at around 980 – 1050 nm, water absorption is relatively weak 
+(10 times lower than at 1485 nm) ( Fang et al., 2020 ), and the presence 
+or absence of the pit in cherries would more strongly affect light 
+transmission. In this region, intact cherries transmit less light because 
+the pit blocks and scatters photons, while pitted cherries transmit more 
+Fig. 11. Frequency distribution of wavelength selection by the genetic algorithm. The histogram shows how often each wavelength was selected across multiple 
+runs, with higher frequencies indicating higher relevance.
+Table 5 
+Performance metrics, including accuracy, precision, recall, and F1 score, obtained from random forest (RF) and support vector machine (SVM) classifiers using selected 
+wavelength intervals (WIs) identified through backward interval partial least squares (biPLS) method with the window size of 3, 5, and 10.
+Window Size Intervals (nm) Model Accuracy Precision Recall F1 Score
+3 WI1: 1029, 1032, 1036 RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+WI2: 1039, 1043, 1046 RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+WI3: 1050, 1054, 1057 RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+WI4: 1500, 1504, 1507 RF 0.72 0.65 0.95 0.77
+SVM 0.50 0.50 1.0 0.67
+WI5: 1543, 1546, 1550 RF 0.71 0.63 0.97 0.77
+SVM 0.50 0.50 1.0 0.67
+All selected wavelengths RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+5 WI1: 1025-1039 RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+WI2: 1043 – 1057 RF 0.99 0.98 1.0 0.99
+SVM 0.99 0.98 1.0 0.99
+WI3: 1543 – 1557 RF 0.74 0.73 0.77 0.75
+SVM 0.50 0.50 1.0 0.67
+All selected wavelengths RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+10 WI1: 1007 – 1039 RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+WI2: 1043 – 1075 RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+WI3: 1436 – 1468 RF 0.67 0.62 0.87 0.72
+SVM 0.50 0.50 1.0 0.67
+All selected wavelengths RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+Common wavelengths 1029 – 1057 RF 1.0 1.0 1.0 1.0
+SVM 1.0 1.0 1.0 1.0
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+11 
+light. This explains why wavelength-interval selection methods consis -
+tently identified the 1007 – 1057 nm interval as the most discriminative.
+3.6.2. Performance based on key wavelengths
+Table 7 summarizes the performance metrics using the key wave -
+lengths selected through combined feature selection (CARS, SPA, and 
+GA). The results confirmed the utility of the 1007 – 1032 nm range, with 
+individual wavelengths (1007, 1014, 1032, and 1236 nm) achieving 
+100 % accuracy for both RF and SVM. Conversely, the performance 
+sharply declined at 1564 nm, where RF and SVM accuracy dropped to 
+62.0 % and 50 %, respectively. The associated confusion matrix 
+( Table 7 ) showed as many as 17 false positives and 13 false negatives 
+with the RF classifier at this wavelength, further supporting the un -
+suitability of this spectral region for pit detection. This decline aligns 
+with findings from the spectral interval analysis, bolstering that regions 
+near 1500 – 1560 nm contribute little to pit detection. This is because 
+water strongly absorbs light at these wavelengths ( Hale & Querry, 1973 ; 
+Wilson et al., 2015 ), obscuring any spectral contribution from the 
+presence or absence of pits. On the other hand, key wavelengths in the 
+1007 – 1032 nm band overlap with the highly discriminative intervals 
+identified through the biPLS, supporting their reliability across inde -
+pendent selection strategies.
+Pearson correlation analysis ( Table 8 ) showed strong positive asso -
+ciations between pit presence in cherry and mean transmittance at 1007, 
+1014, and 1032 nm ( r = 0.82 – 0.83, p < 0.001). A significant positive 
+association was also observed at 1236 nm ( r = 0.63, p ≈ 0.001), indi -
+cating that higher transmittance at these wavelengths is strongly linked 
+to pitted cherries. In contrast, 1564 nm exhibited essentially no rela -
+tionship with the pit class ( r = 0.04, p = 0.33). These trends aligned with 
+the classification results, where models based on the 1007 – 1057 nm 
+region and its key wavelengths achieved 100 % accuracy, precision, 
+recall, and F1-score, whereas spectral features centered at and above 
+1436 nm, including 1564 nm, showed much lower accuracies ( ≈ 50 – 62 
+%).
+3.6.3. Optimal wavelengths for inline pit detection applications
+Considering the performance of classifiers across both interval-based 
+and wavelength-specific analyses, the spectral region of 1007 – 1057 nm 
+consistently showed the highest discriminative capability. Classifiers 
+trained within this range achieved high accuracy with minimal 
+misclassification (see Tables 5 and 6 ). Key wavelengths such as 1007, 
+1014, 1032, and 1236 nm also performed well individually (see 
+Table 7 ), aligning with the intervals highlighted by biPLS (window sizes 
+3 and 5). Consistently, 1007, 1014, and 1032 nm exhibited very strong 
+positive Pearson correlations with pit presence (r = 0.82 – 0.83, p <
+0.001) ( Table 8 ). This pattern was further supported by specificity and 
+AUC values ( Table 9 ), where models based on the 1007 – 1057 nm region 
+and its key wavelengths yielded specificity and AUC values of 1.0, 
+whereas long-wave SWIR intervals (1436 – 1468 nm, 1500 – 1557 nm) 
+and the 1564 nm wavelength showed markedly reduced specificity 
+(0 – 0.72) and AUC (0.51 – 0.93). In contrast, wavelengths beyond 1400 
+nm resulted in noticeably reduced classification performance. There -
+fore, 1007, 1014, and 1032 nm wavelengths can be considered for 
+Table 6 
+Confusion matrix results of random forest (RF) and support vector machine 
+(SVM) models for the classification of intact and pitted cherries using wave -
+length intervals (WIs) selected by the backward interval partial least squares 
+(biPLS) method with the window size of 3, 5, and 10. TN, FP, FN, and TP denote 
+true negative, false positive, false negative, and true positive, respectively.
+Window size Intervals (nm) Model TN FP FN TP
+3 WI1: 1029, 1032, 1036 RF 39 0 0 39
+SVM 39 0 0 39
+WI2: 1039, 1043, 1046 RF 39 0 0 39
+SVM 39 0 0 39
+WI3: 1050, 1054, 1057 RF 39 0 0 39
+SVM 39 0 0 39
+WI4: 1500, 1504, 1507 RF 19 20 2 37
+SVM 0 39 0 39
+WI5: 1543, 1546, 1550 RF 17 22 1 38
+SVM 0 39 0 39
+All RF 39 0 0 39
+SVM 39 0 0 39
+5 WI1: 1025-1039 RF 39 0 0 39
+SVM 39 0 0 39
+WI2: 1043 – 1057 RF 38 1 0 39
+SVM 38 1 0 39
+WI3: 1543 – 1557 RF 28 11 9 30
+SVM 0 39 0 39
+All RF 39 0 0 39
+SVM 39 0 0 39
+10 WI1: 1007 – 1039 RF 39 0 0 39
+SVM 39 0 0 39
+WI2: 1043 – 1075 RF 39 0 0 39
+SVM 39 0 0 39
+WI3: 1436 – 1468 RF 18 21 5 34
+SVM 0 39 0 39
+All RF 39 0 0 39
+SVM 39 0 0 39
+Common wavelengths RF 39 0 0 39
+SVM 39 0 0 39
+Table 7 
+Classification performance of random forest (RF) and support vector machine (SVM) models using selected key wavelengths for distinguishing intact and pitted 
+cherries. TN, FP, FN, and TP denote true negative, false positive, false negative, and true positive, respectively.
+Wavelength Model Accuracy Precision Recall F1 Score TN FP FN TP
+1007 nm RF 1.0 1.0 1.0 1.0 39 0 0 39
+SVM 1.0 1.0 1.0 1.0 39 0 0 39
+1014 nm RF 1.0 1.0 1.0 1.0 39 0 0 39
+SVM 1.0 1.0 1.0 1.0 39 0 0 39
+1032 nm RF 1.0 1.0 1.0 1.0 39 0 0 39
+SVM 1.0 1.0 1.0 1.0 39 0 0 39
+1236 nm RF 1.0 1.0 1.0 1.0 39 0 0 39
+SVM 1.0 1.0 1.0 1.0 39 0 0 39
+1564 nm RF 0.62 0.60 0.67 0.63 22 17 13 26
+SVM 0.50 0.50 1.0 0.67 0 39 0 39
+Table 8 
+Pearson correlation coefficients ( r ) and associated p -values describing the rela -
+tionship between pit class (intact vs pitted) and mean transmittance at key 
+wavelengths.
+Wavelength 
+(nm)
+Pearson correlation 
+coefficient ( r )
+p -value Interpretation
+1007 0.821 p <
+0.001
+Very strong positive; highly 
+significant
+1014 0.827 p <
+0.001
+Very strong positive; highly 
+significant
+1032 0.835 p <
+0.001
+Very strong positive; highly 
+significant
+1236 0.627 p <
+0.001
+Strong positive; highly 
+significant
+1564 0.039 0.326 Essentially no correlation; 
+not significant
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+12 
+developing single-wavelength inline pit detection systems in cherry 
+processing.
+3.7. Effect of orientation
+Among the wavelengths that achieved 100 % classification accuracy 
+(1007, 1014, 1032, and 1236 nm), 1014 nm demonstrated the most 
+distinct contrast between the cherry and its background. Therefore, 
+1014 nm was selected for assessing the effect of orientation in the pre -
+sent study. The evaluation of orientation-specific spectral responses 
+showed that the selected wavelength of 1014 nm remained highly 
+effective for discriminating between intact and pitted cherries, 
+irrespective of the fruit orientation during imaging. Visual inspection of 
+the transmittance images ( Fig. 12 ) highlighted a consistent contrast 
+between the two classes. Intact cherries, due to the presence of the pit, 
+exhibited significantly lower transmittance, resulting in darker central 
+regions, while pitted cherries allowed more light to pass through. These 
+transmittance differences were evident at both 0
+◦
+and 90
+◦
+orientations, 
+suggesting that the presence or absence of the pit remained the domi -
+nant factor influencing light transmission at this wavelength. However, 
+these variations were not substantial enough to affect classification 
+accuracy.
+As shown in Table 10 , both SVM and RF models achieved perfect 
+performance at 1014 nm in both orientations, confirming the high 
+discriminatory power and orientation invariance of the 1014 nm 
+wavelength. This aligns with Qin and Lu (2005) , who reported that 
+cherry fruit orientation did not substantially impact the pit detection, 
+and supports the practical applicability of the selected wavelengths for 
+in-line processing, where controlling fruit orientation is often 
+unfeasible.
+3.8. Comparison with previous studies
+The present study demonstrates an effective approach to pit detec -
+tion in cherries using SWIR hyperspectral transmittance imaging, 
+achieving 100 % classification accuracy using full-spectrum data as well 
+as with selected spectral regions (1007 – 1057 nm) and individual key 
+wavelengths (e.g., 1007, 1014, 1032, and 1236 nm). These results 
+represent a substantial advance over earlier studies, both in terms of 
+classification accuracy (100 % vs 81 – 97 %) and in identifying specific 
+SWIR wavelengths that carry the most discriminative information for pit 
+detection.
+Qin and Lu (2005) evaluated the use of hyperspectral transmission 
+imaging (430 – 900 nm) and reported an average classification accuracy 
+of 96.7 % for detecting pits in tart cherries using back-propagation 
+Table 9 
+Specificity and AUC for random forest (RF) and support vector machine (SVM) 
+models using selected wavelength intervals and key wavelengths. Long- 
+wavelength regions ( ≥ 1436 nm) show reduced performance, whereas all 
+remaining inputs provide perfect separation (specificity = 1.0, AUC = 1.0). AUC 
+denote area under the receiver operating characteristic curve.
+Spectra features (nm) Model Specificity AUC
+WS3-WI4: 1500, 1504, 1507 RF 0.49 0.73
+SVM 0 0.86
+WS3-WI5: 1543, 1546, 1550 RF 0.44 0.83
+SVM 0 0.92
+WS5-WI2: 1043 – 1057 RF 0.97 0.99
+SVM 0.97 0.99
+WS5-WI3: 1543 – 1557 RF 0.72 0.83
+SVM 0 0.93
+WS10-WI3: 1436 – 1468 RF 0.46 0.76
+SVM 0 0.83
+Wavelength: 1564 nm RF 0.56 0.51
+SVM 0 0.74
+For all remaining inputs RF 1.0 1.0
+SVM 1.0 1.0
+Fig. 12. Hyperspectral transmittance images of intact and pitted cherries at 1014 nm under two orientations (0
+◦
+and 90
+◦
+). The images illustrate the effect of fruit 
+orientation and pit presence on light transmission patterns.
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+13 
+neural networks. Their accuracy was probably limited by the Vis – NIR 
+imaging as opposed to the SWIR imaging in this work. Siedliska, Zubik, 
+et al. (2017) , who also investigated cherry pit detection using hyper -
+spectral transmittance imaging (400 – 1000 nm), achieved an even lower 
+classification accuracy of 81.4 %. In a subsequent study, the researchers 
+achieved a maximum classification accuracy of 96.4 % using the 
+back-propagation neural network classifier ( Siedliska, Baranowski, 
+et al., 2017 ). Their studies did not identify optimal spectral regions.
+In contrast, our work compared favorably with perfect classification 
+accuracy (100 %). By using biPLS to identify effective spectral intervals 
+and combining CARS, SPA, and GA to extract condensed key wave -
+lengths, this study demonstrates that a narrow band of 1007 – 1057 nm 
+was sufficient to retain complete discriminative power. The individual 
+wavelengths of 1007, 1014, 1032, and 1236 nm were the most suitable 
+for cherry pit detection. Thus, this work presents a significant 
+advancement over prior research by supporting the development of 
+simplified imaging systems for practical, in-line pit detection through 
+imaging at specific wavelengths instead of the full spectrum.
+Overall, this study makes three key advancements over previous 
+cherry pit detection work. First, by extending from Vis – NIR ( ≤ 1000 nm) 
+to SWIR (900 – 1700 nm) hyperspectral transmission imaging, we ach -
+ieved perfect sample classification on the test dataset, whereas earlier 
+studies reported accuracies between 81 % ( Siedliska, Zubik, et al., 2017 ) 
+and 97 % ( Qin & Lu, 2005 ), despite different types or varities of cherries 
+used in these studies. Second, the biPLS and CARS – SPA – GA-based 
+pipelines effectively reduced the full spectrum to a narrow, highly 
+informative interval (1007 – 1057 nm) and individual key wavelengths 
+(1007, 1014, 1032, 1236 nm), respectively, providing a strong foun -
+dation for future multispectral or monochromatic system development. 
+Third, the integration of automatic SAM-based cherry segmentation 
+with orientation-invariant modeling demonstrates that these selected 
+wavelengths remain robust under changes in fruit placement, which is 
+important for practical in-line implementation.
+3.9. Limitations and future work
+Although the present study demonstrates better classification per -
+formance, several limitations remain that require further exploration. 
+First, the cherry segmentation pipeline for spectral extraction remains to 
+be improved to achieve successful segmentations for all scanned cher -
+ries. Second, the dataset, while sufficient to validate the methodology, 
+was confined to two sweet cherry cultivars. The robustness of the 
+identified spectral regions and key wavelengths should be validated on 
+larger and more diverse datasets consisting of multiple cultivars with 
+more samples, especially for tart cherries that are mostly destined for 
+processing. Third, the imaging system employed a SWIR hyperspectral 
+camera with high spectral resolution, which, although suitable for proof- 
+of-concept, may be impractical for industrial deployment due to 
+equipment cost and imaging speed. Transitioning from such a full 
+hyperspectral imaging system to a monochromatic or multispectral 
+imaging system optimized based on the identified key wavelengths or 
+intervals will require further development and performance validation 
+under conveyor-based, dynamic inspection conditions. Furthermore, the 
+presence of pit fragments that were not addressed in this study may 
+present additional challenges in industrial settings ( Liang et al., 2017 ). 
+These limitations - including the imperfect image processing, restricted 
+cultivar set, controlled laboratory conditions, and use of a 
+research-grade SWIR system not yet optimized for in-line application - 
+should be carefully considered when extrapolating these findings to 
+practical cherry processing lines.
+Future work should therefore focus on scaling the methodology to -
+ward real-time applications by developing multispectral or single- 
+wavelength-based transmission imaging systems that can be eventu -
+ally integrated into in-line cherry processing for pit detection and 
+automatic removal of unpitted products.
+4. Conclusion
+This study evaluated SWIR hyperspectral imaging in transmission 
+mode (900 – 1700 nm) as a non-destructive tool for pit detection in sweet 
+cherries. Using biPLS to select informative spectral intervals and a CARS, 
+SPA, and GA-based pipeline to select key wavelengths, RF and SVM 
+classifiers were developed for intact vs pitted sweet cherry classification. 
+Within the evaluated SWIR range, the 1007 – 1057 nm interval consis -
+tently provided the best discrimination between intact and pitted 
+cherries, yielding 100 % accuracy, precision, recall, and F1-score on the 
+test dataset for both RF and SVM. In contrast, intervals at and above 
+1436 nm showed substantially lower performance, with accuracy falling 
+to 50 – 62 % at 1564 nm. Models based on individual key wavelengths 
+(1007, 1014, 1032, and 1236 nm) matched the performance of the best 
+interval and full spectrum-based models, indicating that most class- 
+discriminative information is concentrated near 1000 – 1050 nm. 
+Orientation-specific analysis further showed that spectra at 1014 nm 
+supported 100 % correct classification for cherries measured at both 
+0
+◦
+and 90
+◦
+orientations. Compared with previous studies using Vis-NIR 
+transmission hyperspectral imaging, the present work achieved higher 
+classification performance in the SWIR region and identified the 
+1007 – 1057 nm range and key wavelengths (1007, 1014, 1032, and 
+1236 nm) as the most informative spectral features for pit detection 
+among the bands evaluated in this study.
+CRediT authorship contribution statement
+Naseeb Singh: Writing – original draft, Software, Investigation, 
+Formal analysis, Data curation. Yuzhen Lu: Writing – review & editing, 
+Validation, Supervision, Project administration, Investigation, 
+Conceptualization.
+Funding declaration
+This work is supported by the funding of the Michigan Cherry 
+Committee.
+Declaration of competing interest
+The authors declare that they have no known competing financial 
+interests or personal relationships that could have appeared to influence 
+the work reported in this paper.
+Acknowledgments
+The authors thank Ashfak Yeafi for assisting in hyperspectral image 
+Table 10 
+Classification performance of random forest (RF) and support vector machine (SVM) models at the 1014 nm wavelength, showing the effect of sample orientation (0
+◦
+and 90
+◦
+) on the classification of intact and pitted cherries. TN, FP, FN, and TP denote true negative, false positive, false negative, and true positive, respectively.
+Orientation Model Accuracy Precision Recall F1 Score TN FP FN TP
+0
+◦
+RF 1.0 1.0 1.0 1.0 39 0 0 39
+SVM 1.0 1.0 1.0 1.0 39 0 0 39
+90
+◦
+RF 1.0 1.0 1.0 1.0 39 0 0 39
+SVM 1.0 1.0 1.0 1.0 39 0 0 39
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+14 
+collection.
+Appendix A 
+Table A1 
+Optimized hyperparameters of SVM (support vector machine) and RF (random forest) classifiers for different 
+input types (key wavelengths and spectral regions).
+Input type Model Optimized hyperparameters*
+Full spectrum (both orientations) SVM C = 0.1, γ = 0.01, kernel = rbf
+RF n = 5, d = 5, m = 2
+RI-1: 1029, 1032, 1036 
+RI-2: 1039, 1043, 1046 
+RI-3: 1050, 1054, 1057 
+Using all wavelengths of WS 3
+SVM C = 0.1, γ = 1, kernel = rbf
+RF n = 5, d = 5, m = 2
+RI-4: 1500,1504,1507 SVM C = 0.1, γ = 0.01, kernel = rbf
+RF n = 5, d = 5, m = 2
+RI-4: 1543, 1546, 1550 SVM C = 0.1, γ = 0.01, kernel = rbf
+RF n = 5, d = 5, m = 10
+RI-1: 1025, 1029, 1032, 1036, 1039 
+RI-2: 1043, 1046, 1050, 1054, 1057 
+Using all wavelengths of WS 5
+SVM C = 0.1, γ = 1, kernel = rbf
+RF n = 5, d = 5, m = 2
+RI-3: 1543, 1546, 1550, 1554, 1557 SVM C = 0.1, γ = 0.01, kernel = rbf
+RF n = 20, d = 20, m = 10
+WS 10: RI-1 
+WS 10: RI-2 
+Using all wavelengths of WS 10
+SVM C = 0.1, γ = 1, kernel = rbf
+RF n = 5, d = 5, m = 2
+WS 10: RI-3 SVM C = 0.1, γ = 0.01, kernel = rbf
+RF n = 50, d = 10, m = 10
+Common wavelengths in WS 3,5 and 10 SVM C = 0.1, γ = 1, kernel = rbf
+RF n = 5, d = 5, m = 2
+For wavelengths: 1007, 1032, and 1236 SVM C = 0.1, γ = 1, kernel = rbf
+RF n = 5, d = 5, m = 2
+For wavelength: 1014 SVM C = 0.1, γ = 0.01, kernel = rbf
+RF n = 20, d = 5, m = 2
+For wavelength: 1014 (both orientations) SVM C = 0.1, γ = 1, kernel = rbf
+RF n = 5, d = 5, m = 2
+*n: n_estimators; d: max_depth; m: min_samples_split; C: regularization parameter; γ : kernel coefficient; rbf: 
+radial basis function.
+Data availability
+The dataset and software programs of this study have been released 
+at https://github.com/AgFood-Sensing-and-Intelligence-Lab/cherry 
+-pit-detetction-HSI .
+References
+Bajwa, S. G., Bajcsy, P., Groves, P., & Tian, L. F. (2004). Hyperspectral image data mining 
+for band selection in agricultural applications. Transactions of the ASAE, 47 , 
+895 – 907. https://doi.org/10.13031/2013.16087 .
+Chezanoglou, E., Mourtzinos, I., & Goula, A. M. (2024). Sweet cherry and its by-products 
+as sources of valuable phenolic compounds. Trends in Food Science & Technology, 145 , 
+104367. https://doi.org/10.1016/j.tifs.2024.104367 .
+Donis-Gonz ´alez, I. R., Guyer, D. E., Kavdir, I., Shahriari, D., & Pease, A. (2015). 
+Development and applicability of an agarose-based tart cherry phantom for 
+computer tomography imaging. Journal of Food Measurement and Characterization, 9 
+(3), 290 – 298. https://doi.org/10.1007/s11694-015-9234-7 .
+Fang, L., Wei, K., Feng, L., Tu, K., Peng, J., Wang, J., & Pan, L. (2020). Optical absorption 
+and scattering properties at 900 – 1650 nm and their relationships with soluble solid 
+content and soluble sugars in apple flesh during storage. Foods, 9 , 1881. https://doi. 
+org/10.3390/foods9121881 .
+FAOSTAT - Food and Agriculture Organization of the United Nations Statistics Division. 
+(2023). Available at http://www.fao.org/faostat/en/#data/QC/visualize (Accessed: 
+November 2025).
+Farias, F. O., Muchanga, F. J., & Mussagy, C. U. (2025). Potential of sweet cherry by- 
+products: From agro-industrial residues to the sustainable recovery of bioactive 
+compounds in a circular economy framework. Food and Bioproducts Processing, 153 , 
+173 – 184. https://doi.org/10.1016/j.fbp.2025.06.013 .
+Gillespie, R., & Ricks, J. (1987). Pit detecting . United States Patent 4,666,045.
+Gracia, C., Calle, A., Gasic, K., Arias, E., & Wünsch, A. (2025). Genetic and QTL analyses 
+of sugar and acid content in sweet cherry ( Prunus avium L.). Horticulture Research, 12 . 
+https://doi.org/10.1093/hr/uhae310 .
+Greensill, C. V., & Walsh, K. B. (2000). A remote acceptance probe and illumination 
+configuration for spectral assessment of internal attributes of intact fruit. 
+Measurement Science and Technology, 11 (12), 1674 – 1684. https://doi.org/10.1088/ 
+0957-0233/11/12/304 .
+Haff, R. P., Pearson, T. C., & Jackson, E. S. (2013). One dimensional linescan x-ray 
+detection of pits in fresh cherries. American Journal of Agricultural Science and 
+Technology . https://doi.org/10.7726/ajast.2013.1002 .
+Hale, G. M., & Querry, M. R. (1973). Optical constants of water in the 200-nm to 200- μ m 
+wavelength region. Applied Optics, 12 , 555. https://doi.org/10.1364/AO.12.000555 .
+Kenry, Duan, Y., & Liu, B. (2018). Recent advances of optical imaging in the second near- 
+infrared window. Advanced Materials , 30 , 1802394. https://doi.org/10.1002/adma. 
+201802394 .
+Khan, M. I. H., Farrell, T., Nagy, S. A., & Karim, M. A. (2018). Fundamental 
+understanding of cellular water transport process in bio-food material during drying. 
+Scientific Reports, 8 , 15191. https://doi.org/10.1038/s41598-018-33159-7 .
+Khan, M. I. H., Wellard, R. M., Nagy, S. A., Joardder, M. U. H., & Karim, M. A. (2016). 
+Investigation of bound and free water in plant-based food material using NMR T 2 
+relaxometry. Innovative Food Science & Emerging Technologies, 38 , 252 – 261. https:// 
+doi.org/10.1016/j.ifset.2016.10.015 .
+Kirillov, A., Mintun, E., Ravi, N., Mao, H., Rolland, C., Gustafson, L., Xiao, T., 
+Whitehead, S., Berg, A. C., Lo, W.-Y., Doll ´ar, P., & Girshick, R. (2023). Segment 
+anything. In Proceedings of the 2023 IEEE/CVF International Conference on Computer 
+Vision (ICCV) (pp. 4015 – 4026) .
+Kyriacou, P., Budidha, K., & Abay, T. Y. (2019). Optical techniques for blood and tissue 
+oxygenation. In Encyclopedia of biomedical engineering (pp. 461 – 472). Elsevier. 
+https://doi.org/10.1016/B978-0-12-801238-3.10886-4 . 
+Law, S. E. (1973). Scatter of near-infrared radiation by cherries as a means of pit 
+detection. Journal of Food Science, 38 , 102 – 107. https://doi.org/10.1111/j.1365- 
+2621.1973.tb02788.x .
+Li, H., Liang, Y., Xu, Q., & Cao, D. (2009). Key wavelengths screening using competitive 
+adaptive reweighted sampling method for multivariate calibration. Analytica Chimica 
+Acta, 648 , 77 – 84. https://doi.org/10.1016/j.aca.2009.06.046 .
+Liang, P., Moscetti, R., Massantini, R., Light, D., & Haff, R. P. (2017). Detection of pits 
+and pit fragments in fresh cherries using near infrared spectroscopy. Journal of Near 
+Infrared Spectroscopy, 25 , 196 – 202. https://doi.org/10.1177/0967033517712130 .
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+15 
+Lu, Y., Saeys, W., Kim, M., Peng, Y., & Lu, R. (2020). Hyperspectral imaging technology 
+for quality and safety evaluation of horticultural products: A review and celebration 
+of the past 20-year progress. Postharvest Biology and Technology, 170 , 111318. htt 
+ps://doi.org/10.1016/j.postharvbio.2020.111318 .
+Lucasius, C. B., Beckers, M. L. M., & Kateman, G. (1994). Genetic algorithms in 
+wavelength selection: A comparative study. Analytica Chimica Acta, 286 , 135 – 153. 
+https://doi.org/10.1016/0003-2670(94)80155-X .
+Mu, X., & Lu, Y. (2025). Non-destructive detection of spotted wing drosophila infestation 
+in blueberry fruit using hyperspectral imaging technology. Agriculture 
+Communications, 3 , 100096. https://doi.org/10.1016/j.agrcom.2025.100096 .
+NASS. (2022). Noncitrus fruits and nuts 2021 summary . Washington, DC: U.S. Department 
+of Agriculture, National Agricultural Statistics Service . 
+Okere, E. E., Ambaw, A., Perold, W. J., & Opara, U. L. (2023). Vis-NIR and SWIR 
+hyperspectral imaging method to detect bruises in pomegranate fruit. Frontiers of 
+Plant Science, 14 , 1151697. https://doi.org/10.3389/fpls.2023.1151697 .
+Patel, D., Bhise, S., Kapdi, S. S., & Bhatt, T. (2024). Non-destructive hyperspectral 
+imaging technology to assess the quality and safety of food: A review. Food 
+Production, Processing and Nutrition, 6 , 69. https://doi.org/10.1186/s43014-024-002 
+46-4 .
+Pierna, J., Abbas, O., Baeten, V., & Dardenne, P. (2009). A backward variable selection 
+method for PLS regression (BVSPLS). Analytica Chimica Acta, Papers presented at the 
+11th International Conference on Chemometrics in Analytical Chemistry, 642 , 89 – 93. htt 
+ps://doi.org/10.1016/j.aca.2008.12.002 .
+Qin, J., & Lu, R. (2005). Detection of pits in tart cherries by hyperspectral transmission 
+imaging. Transactions of the ASAE, 48 , 1963 – 1970. https://doi.org/10.13031/2 
+013.19988 .
+Rogers, M., Blanc-Talon, J., Urschler, M., & Delmas, P. (2023). Wavelength and texture 
+feature selection for hyperspectral imaging: A systematic literature review. Food 
+Measure, 17 , 6039 – 6064. https://doi.org/10.1007/s11694-023-02044-x .
+Ropelewska, E. (2021). Classification of the pits of different sour cherry cultivars based 
+on the surface textural features. Journal of the Saudi Society of Agricultural Sciences, 
+20 , 52 – 57. https://doi.org/10.1016/j.jssas.2020.11.003 .
+Ross, E., & Crawford, L. (1979). Pit detector for food products . United States Patent 
+4,146,136.
+Saputro, A. H., & Handayani, W. (2017). Wavelength selection in hyperspectral imaging 
+for prediction banana fruit quality. In 2017 international conference on electrical 
+engineering and informatics (ICELTICs). Presented at the 2017 international conference 
+on electrical engineering and informatics (ICELTICs) (pp. 226 – 230). https://doi.org/1 
+0.1109/ICELTICS.2017.8253259 .
+Serradilla, M. J., Hern ´andez, A., L ´opez-Corrales, M., Ruiz-Moyano, S., de Guía 
+C ´ordoba, M., & Martín, A. (2016). Chapter 6 - Composition of the cherry (Prunus 
+avium L. and Prunus cerasus L.; rosaceae). In M. S. J. Simmonds, & V. R. Preedy 
+(Eds.), Nutritional composition of fruit cultivars (pp. 127 – 147). San Diego: Academic 
+Press. https://doi.org/10.1016/B978-0-12-408117-8.00006-4 . 
+Shao, Y., Xuan, G., Hu, Z., Gao, Z., & Liu, L. (2019). Determination of the bruise degree 
+for cherry using Vis-NIR reflection spectroscopy coupled with multivariate analysis. 
+PLoS One , 14 , Article e0222633. https://doi.org/10.1371/journal.pone.0222633 .
+Siedliska, A., Baranowski, P., Zubik, M., & Mazurek, W. (2017). Detection of pits in fresh 
+and frozen cherries using a hyperspectral system in transmittance mode. Journal of 
+Food Engineering, 215 , 61 – 71. https://doi.org/10.1016/j.jfoodeng.2017.07.028 .
+Siedliska, A., Baranowski, P., Zubik, M., Mazurek, W., & Sosnowska, B. (2018). Detection 
+of fungal infections in strawberry fruit by VNIR/SWIR hyperspectral imaging. 
+Postharvest Biology and Technology, 139 , 115 – 126. https://doi.org/10.1016/j.posth 
+arvbio.2018.01.018 .
+Siedliska, A., Zubik, M., Baranowski, P., & Mazurek, W. (2017). Algorithms for detecting 
+cherry pits on the basis of transmittance mode hyperspectral data. International 
+Agrophysics, 31 , 539 – 549, 5 https://doi.org/10.1515/intag-2016-007 .
+Soares, S. F. C., Gomes, A. A., Araujo, M. C. U., Filho, A. R. G., & Galv ˜ao, R. K. H. (2013). 
+The successive projections algorithm. TrAC, Trends in Analytical Chemistry, 42 , 
+84 – 98. https://doi.org/10.1016/j.trac.2012.09.006 .
+Timm, E. J., Gilliland, P. V., Brown, G. K., & Affeldt, H. A. (1991). Potential methods for 
+detecting pits in tart cherries. Applied Engineering in Agriculture, 7 (1), 103 – 109. 
+https://doi.org/10.13031/2013.26199 .
+USDA-AMS. (1976). United States standards for grades of canned sweet cherries . 
+Washington, D.C: United States Department of Agriculture, Agricultural Marketing 
+Service . 
+Vignati, E., Lipska, M., Dunwell, J. M., Caccamo, M., & Simkin, A. J. (2022). Fruit 
+development in sweet cherry. Plants, 11 , 1531. https://doi.org/10.3390/plant 
+s11121531 .
+Wilson, R.H., Nadeau, K.P., Jaworski, F.B., Tromberg, B.J., & Durkin, A.J. (2015). 
+Review of short-wave infrared spectroscopy and imaging methods for biological 
+tissue characterization. Journal of Biomedical Optics , 20 , Article 030901. https://doi. 
+org/10.1117/1.JBO.20.3.030901 .
+Xing, J., Guyer, D., Ariana, D., & Lu, R. (2008). Determining optimal wavebands using 
+genetic algorithm for detection of internal insect infestation in tart cherry. Sensing 
+and Instrumentation for Food Quality and Safety, 2 , 161 – 167. https://doi.org/10.100 
+7/s11694-008-9047-z .
+Zhang, M., Jiang, Y., Li, C., & Yang, F. (2020). Fully convolutional networks for 
+blueberry bruising and calyx segmentation using hyperspectral transmittance 
+imaging. Biosystems Engineering, 192 , 159 – 175. https://doi.org/10.1016/j.biosyst 
+emseng.2020.01.018 .
+Zhang, M., Li, C., Takeda, F., & Yang, F. (2017). Detection of internally bruised 
+blueberries using hyperspectral transmittance imaging. Transactions of the ASABE, 
+60 , 1489 – 1502. https://doi.org/10.13031/trans.12197 .
+Zhang, D., Xu, Y., Huang, W., Tian, X., Xia, Y., Xu, L., & Fan, S. (2019). Nondestructive 
+measurement of soluble solids content in apple using near infrared hyperspectral 
+imaging coupled with wavelength selection algorithm. Infrared Physics & Technology, 
+98 , 297 – 304. https://doi.org/10.1016/j.infrared.2019.03.026 .
+Zion, B., McCarthy, M. J., & Chen, P. (1994). Real-time detection of pits in processed 
+cherries by magnetic resonance projections. LWT - Food Science and Technology, 27 
+(5), 457 – 462. https://doi.org/10.1006/fstl.1994.1092 .
+N. Singh and Y. Lu                                                                                                                                                                                                                             Food Bioscience 75 (2026) 108201 
+16 
